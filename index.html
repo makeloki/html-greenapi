@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Green API Test Task</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            padding: 20px;
+        }
+        .left-side {
+            width: 350px;
+            margin-right: 30px;
+        }
+        .right-side {
+            flex: 1;
+        }
+        input, textarea {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        #response-output {
+            height: 600px;
+            background: #f4f4f4;
+            font-family: 'Courier New', monospace;
+            resize: none;
+        }
+        h3 { margin-top: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="left-side">
+        <input type="text" id="idInstance" placeholder="idInstance" value="1105579794">
+        <input type="text" id="apiToken" placeholder="apiTokenInstance" value="146bb5830ef34691af5ec37ae2b4e0538edf404c939041afbd">
+
+        <button onclick="getSettings()">getSettings</button>
+        <button onclick="getState()">getStateInstance</button>
+
+        <hr>
+
+        <input type="text" id="targetPhone" placeholder="79991234567">
+        <textarea id="msgText" placeholder="Введите сообщение..."></textarea>
+        <button onclick="sendMsg()">sendMessage</button>
+
+        <hr>
+
+        <input type="text" id="targetPhoneFile" placeholder="79991234567">
+        <input type="text" id="fileLink" placeholder="https://example.com/image.png">
+        <button onclick="sendFile()">sendFileByUrl</button>
+    </div>
+
+    <div class="right-side">
+        <h3>Ответ от сервера:</h3>
+        <textarea id="response-output" readonly></textarea>
+    </div>
+
+    <script>
+        const output = document.getElementById('response-output');
+
+        async function request(method, body = null) {
+            const id = document.getElementById('idInstance').value;
+            const token = document.getElementById('apiToken').value;
+            const url = `https://api.green-api.com/waInstance${id}/${method}/${token}`;
+
+            const options = {
+                method: body ? 'POST' : 'GET'
+            };
+
+            if (body) {
+                options.headers = { 'Content-Type': 'application/json' };
+                options.body = JSON.stringify(body);
+            }
+
+            try {
+                const res = await fetch(url, options);
+                const data = await res.json();
+                output.value = JSON.stringify(data, null, 4);
+            } catch (e) {
+                output.value = "Произошла ошибка при запросе: " + e.message;
+                console.error(e);
+            }
+        }
+
+        function getSettings() {
+            request('getSettings');
+        }
+
+        function getState() {
+            request('getStateInstance');
+        }
+
+        function sendMsg() {
+            const phone = document.getElementById('targetPhone').value;
+            const text = document.getElementById('msgText').value;
+            
+            if (!phone || !text) return alert('Заполните номер и текст');
+
+            request('sendMessage', {
+                chatId: `${phone}@c.us`,
+                message: text
+            });
+        }
+
+        function sendFile() {
+            const phone = document.getElementById('targetPhoneFile').value;
+            const url = document.getElementById('fileLink').value;
+
+            if (!phone || !url) return alert('Заполните номер и ссылку на файл');
+
+            const fileName = url.split('/').pop();
+
+            request('sendFileByUrl', {
+                chatId: `${phone}@c.us`,
+                urlFile: url,
+                fileName: fileName || 'file'
+            });
+        }
+    </script>
+</body>
+</html>
